@@ -11,15 +11,13 @@
     activeTenorIndex: 0,
   };
 
-  // --- Utilities ---
   function formatRupiah(num) {
     if (typeof num !== 'number' || Number.isNaN(num)) return '-';
     return 'Rp ' + Math.round(num).toLocaleString('id-ID');
   }
 
   function buildWhatsAppUrl(message) {
-    const encoded = encodeURIComponent(message);
-    return `https://wa.me/${SHOWROOM_CONFIG.whatsappNumber}?text=${encoded}`;
+    return `https://wa.me/${SHOWROOM_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
   }
 
   function escapeHtml(str) {
@@ -54,80 +52,41 @@
     });
   }
 
-  // --- Hero Showcase Switcher ---
-  const heroFeaturedCars = CARS_DATA.slice(0, 3);
-  const heroImg = document.getElementById('hero-car-img');
-  const heroTitle = document.getElementById('hero-car-title');
-  const heroMeta = document.getElementById('hero-car-meta');
-  const heroPrice = document.getElementById('hero-car-price');
-  const heroBadge = document.getElementById('hero-car-badge');
-  const heroDots = document.getElementById('hero-dots');
-  const heroDetailBtn = document.getElementById('hero-detail-btn');
+  // --- Hero Full-Bleed Background Switcher ---
+  const heroSlides = [
+    { src: 'assets/img/pajero/pajero-1.jpg', label: 'Mitsubishi Pajero Sport Dakar AT 2019' },
+    { src: 'assets/img/veloz/veloz-1.jpg', label: 'Toyota Veloz Q AT 2022 · Promo Nataru' },
+    { src: 'assets/img/brio/brio-1.jpg', label: 'Honda Brio Satya E · DP Rp 10 Juta' },
+  ];
+
+  const heroBgImg = document.getElementById('hero-bg-img');
+  const heroSlideLabel = document.getElementById('hero-slide-label');
   const heroPrevBtn = document.getElementById('hero-prev-btn');
   const heroNextBtn = document.getElementById('hero-next-btn');
 
-  function renderHeroShowcase() {
-    if (!heroImg) return;
-    const car = heroFeaturedCars[state.heroIndex];
-    heroImg.src = car.images[0].src;
-    heroImg.alt = `${car.name} ${car.year}`;
-    heroTitle.textContent = `${car.name} ${car.year}`;
-    heroMeta.textContent = `${car.category} · ${car.transmission} · ${car.condition}`;
-    heroPrice.textContent = car.dp ? `DP ${car.dpLabel}` : 'Hubungi Admin';
-
-    if (car.promo) {
-      heroBadge.textContent = car.promo;
-      heroBadge.classList.remove('hidden');
-    } else {
-      heroBadge.classList.add('hidden');
-    }
-
-    if (heroDots) {
-      heroDots.innerHTML = heroFeaturedCars
-        .map(
-          (item, idx) => `
-            <button
-              type="button"
-              data-hero-dot="${idx}"
-              aria-label="Lihat ${escapeHtml(item.name)}"
-              class="h-1.5 rounded-full transition-all ${
-                idx === state.heroIndex ? 'w-7 bg-ink-950' : 'w-2 bg-surface-200 hover:bg-ink-400'
-              }"
-            ></button>
-          `
-        )
-        .join('');
-
-      heroDots.querySelectorAll('[data-hero-dot]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.heroIndex = Number(btn.dataset.heroDot);
-          renderHeroShowcase();
-        });
-      });
-    }
+  function renderHeroSlide() {
+    if (!heroBgImg || !heroSlideLabel) return;
+    const slide = heroSlides[state.heroIndex];
+    heroBgImg.src = slide.src;
+    heroBgImg.alt = slide.label;
+    heroSlideLabel.textContent = slide.label;
   }
 
   if (heroPrevBtn) {
     heroPrevBtn.addEventListener('click', () => {
-      state.heroIndex = (state.heroIndex - 1 + heroFeaturedCars.length) % heroFeaturedCars.length;
-      renderHeroShowcase();
+      state.heroIndex = (state.heroIndex - 1 + heroSlides.length) % heroSlides.length;
+      renderHeroSlide();
     });
   }
 
   if (heroNextBtn) {
     heroNextBtn.addEventListener('click', () => {
-      state.heroIndex = (state.heroIndex + 1) % heroFeaturedCars.length;
-      renderHeroShowcase();
+      state.heroIndex = (state.heroIndex + 1) % heroSlides.length;
+      renderHeroSlide();
     });
   }
 
-  if (heroDetailBtn) {
-    heroDetailBtn.addEventListener('click', () => {
-      openCarModal(heroFeaturedCars[state.heroIndex].id);
-    });
-  }
-
-  // --- Inventory Filtering & Rendering ---
+  // --- Catalog Filtering & Rendering ---
   const catalogGrid = document.getElementById('catalog-grid');
   const catalogCount = document.getElementById('catalog-count');
   const emptyState = document.getElementById('catalog-empty');
@@ -172,114 +131,95 @@
 
     catalogGrid.innerHTML = cars
       .map((car) => {
-        const waMsg = `Halo Garasi DR, saya tertarik dengan unit ${car.name} ${car.year}. Apakah unit masih tersedia?`;
+        const waMsg = `Halo Pa Haryono (Garasi DR), saya tertarik dengan unit ${car.name} ${car.year}. Apakah unit masih tersedia?`;
         const waUrl = buildWhatsAppUrl(waMsg);
 
-        const installmentHtml =
-          car.installments.length > 0
-            ? `
-              <div class="mt-4 rounded-lg bg-surface-50 border border-surface-200 p-3.5">
-                <div class="flex items-baseline justify-between gap-2 pb-2.5 border-b border-surface-200">
-                  <span class="text-xs font-medium uppercase tracking-wider text-ink-500">DP Mulai</span>
-                  <span class="font-mono text-lg font-bold text-ink-950 tabular-nums">${escapeHtml(car.dpLabel)}</span>
-                </div>
-                <div class="mt-2.5 space-y-1.5">
-                  ${car.installments
-                    .map(
-                      (inst) => `
-                        <div class="flex items-center justify-between text-xs">
-                          <span class="text-ink-500">Angsuran ${escapeHtml(inst.tenor)}</span>
-                          <span class="font-mono font-semibold text-ink-900 tabular-nums">${escapeHtml(inst.label)}</span>
-                        </div>
-                      `
-                    )
-                    .join('')}
-                </div>
+        const instRows = car.installments
+          .map(
+            (inst) => `
+              <div class="flex items-center justify-between text-xs py-1">
+                <span class="text-neutral-500">Angsuran ${escapeHtml(inst.tenor)}</span>
+                <span class="font-semibold text-neutral-900 tabular-nums">${escapeHtml(inst.label)}</span>
               </div>
             `
-            : `
-              <div class="mt-4 rounded-lg bg-surface-50 border border-surface-200 p-3.5">
-                <div class="flex items-baseline justify-between gap-2 pb-2 border-b border-surface-200">
-                  <span class="text-xs font-medium uppercase tracking-wider text-ink-500">Harga & Paket DP</span>
-                  <span class="font-mono text-base font-bold text-ink-950">Hubungi Admin</span>
-                </div>
-                <p class="mt-2 text-xs text-ink-500 leading-relaxed">
-                  Tersedia pembelian cash maupun kredit. Chat WhatsApp untuk info DP & simulasi angsuran terbaru.
-                </p>
-              </div>
-            `;
+          )
+          .join('');
 
         return `
-          <article class="group bg-white border border-surface-200 rounded-xl overflow-hidden flex flex-col transition-colors hover:border-ink-400">
-            <div class="relative aspect-[4/3] bg-surface-100 overflow-hidden">
+          <article class="bg-white border border-neutral-200 rounded-sm overflow-hidden flex flex-col hover:border-neutral-400 transition-colors">
+            <!-- Photo -->
+            <div class="relative aspect-[4/3] bg-neutral-100 overflow-hidden">
               <button
                 type="button"
                 data-open-car="${car.id}"
-                class="block w-full h-full text-left focus:outline-none"
-                aria-label="Lihat galeri ${escapeHtml(car.name)}"
+                class="block w-full h-full focus:outline-none"
+                aria-label="Lihat foto ${escapeHtml(car.name)}"
               >
                 <img
                   src="${car.images[0].src}"
                   alt="${escapeHtml(car.name)} ${car.year}"
                   loading="lazy"
-                  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  class="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-300"
                 />
               </button>
-              <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none">
-                <span class="px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase bg-ink-950/90 text-white rounded">
-                  ${escapeHtml(car.category)}
-                </span>
-                ${
-                  car.promo
-                    ? `<span class="px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase bg-crimson-600 text-white rounded">${escapeHtml(car.promo)}</span>`
-                    : ''
-                }
-              </div>
-              <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded bg-ink-950/80 text-white text-[11px] font-mono tabular-nums pointer-events-none">
+              ${
+                car.promo
+                  ? `<span class="absolute top-3 left-0 px-3 py-1 bg-red-700 text-white text-[11px] font-bold uppercase tracking-wider">${escapeHtml(car.promo)}</span>`
+                  : ''
+              }
+              <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 bg-neutral-950/80 text-white text-[11px] tabular-nums rounded-sm">
                 ${car.images.length} Foto
-              </div>
+              </span>
             </div>
 
+            <!-- Content -->
             <div class="p-5 flex flex-col flex-1">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <p class="text-xs font-medium text-ink-500">${escapeHtml(car.brand)} · ${car.year}</p>
-                  <h3 class="mt-0.5 text-lg font-bold text-ink-950 leading-snug">
-                    <button type="button" data-open-car="${car.id}" class="text-left hover:underline focus:outline-none">
-                      ${escapeHtml(car.name)}
-                    </button>
-                  </h3>
+              <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-neutral-500">
+                <span>${escapeHtml(car.brand)} · ${escapeHtml(car.category)}</span>
+                <span class="tabular-nums">${car.year}</span>
+              </div>
+
+              <h3 class="mt-1 font-display text-lg font-bold text-neutral-950 leading-snug">
+                <button type="button" data-open-car="${car.id}" class="text-left hover:text-red-700 transition-colors">
+                  ${escapeHtml(car.name)}
+                </button>
+              </h3>
+
+              <!-- Structured Spec Strip -->
+              <div class="mt-3 py-2.5 border-y border-neutral-100 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-neutral-600">
+                <div><span class="text-neutral-400">Transmisi:</span> ${escapeHtml(car.transmission)}</div>
+                <div><span class="text-neutral-400">BBM:</span> ${escapeHtml(car.fuel)}</div>
+                <div><span class="text-neutral-400">Warna:</span> ${escapeHtml(car.color)}</div>
+                <div class="tabular-nums"><span class="text-neutral-400">Plat:</span> ${escapeHtml(car.plate.split(' (')[0])}</div>
+              </div>
+
+              <!-- Credit Block -->
+              <div class="mt-3.5">
+                <div class="flex items-baseline justify-between gap-2 pb-1.5 border-b border-neutral-100">
+                  <span class="text-xs font-medium text-neutral-500">DP Mulai</span>
+                  <span class="font-display text-xl font-bold text-red-700 tabular-nums">${escapeHtml(car.dpLabel)}</span>
+                </div>
+                <div class="mt-1.5">
+                  ${instRows}
                 </div>
               </div>
 
-              <div class="mt-3 flex flex-wrap gap-1.5 text-xs text-ink-700">
-                <span class="px-2 py-0.5 rounded bg-surface-100">${escapeHtml(car.transmission)}</span>
-                <span class="px-2 py-0.5 rounded bg-surface-100">${escapeHtml(car.fuel)}</span>
-                <span class="px-2 py-0.5 rounded bg-surface-100">${escapeHtml(car.color)}</span>
-                <span class="px-2 py-0.5 rounded bg-surface-100 font-mono">${escapeHtml(car.plate)}</span>
-              </div>
-
-              <p class="mt-3 text-xs text-ink-500 leading-relaxed">
-                ${escapeHtml(car.condition)} · ${escapeHtml(car.taxInfo)}
-              </p>
-
-              ${installmentHtml}
-
-              <div class="mt-5 pt-4 border-t border-surface-100 grid grid-cols-2 gap-2.5 mt-auto">
+              <!-- Actions -->
+              <div class="mt-5 pt-4 border-t border-neutral-100 grid grid-cols-2 gap-2.5 mt-auto">
                 <button
                   type="button"
                   data-open-car="${car.id}"
-                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-ink-950 bg-white border border-surface-200 rounded-lg hover:bg-surface-50 hover:border-ink-400 transition-colors"
+                  class="py-2.5 px-3 text-xs font-semibold text-neutral-900 bg-neutral-100 hover:bg-neutral-200 rounded-sm transition-colors"
                 >
-                  Detail & Foto
+                  Lihat Detail
                 </button>
                 <a
                   href="${waUrl}"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-white bg-wa-600 rounded-lg hover:bg-wa-700 transition-colors"
+                  class="py-2.5 px-3 text-xs font-semibold text-center text-white bg-emerald-700 hover:bg-emerald-800 rounded-sm transition-colors"
                 >
-                  Tanya WA
+                  WhatsApp
                 </a>
               </div>
             </div>
@@ -298,12 +238,10 @@
       state.category = btn.dataset.categoryFilter;
       filterButtons.forEach((b) => {
         const active = b.dataset.categoryFilter === state.category;
-        b.classList.toggle('bg-ink-950', active);
+        b.classList.toggle('bg-neutral-950', active);
         b.classList.toggle('text-white', active);
-        b.classList.toggle('border-ink-950', active);
         b.classList.toggle('bg-white', !active);
-        b.classList.toggle('text-ink-700', !active);
-        b.classList.toggle('border-surface-200', !active);
+        b.classList.toggle('text-neutral-700', !active);
       });
       renderCatalog();
     });
@@ -332,14 +270,43 @@
       if (sortSelect) sortSelect.value = 'default';
       filterButtons.forEach((b) => {
         const active = b.dataset.categoryFilter === 'Semua';
-        b.classList.toggle('bg-ink-950', active);
+        b.classList.toggle('bg-neutral-950', active);
         b.classList.toggle('text-white', active);
-        b.classList.toggle('border-ink-950', active);
         b.classList.toggle('bg-white', !active);
-        b.classList.toggle('text-ink-700', !active);
-        b.classList.toggle('border-surface-200', !active);
+        b.classList.toggle('text-neutral-700', !active);
       });
       renderCatalog();
+    });
+  }
+
+  // --- Official Credit Table ---
+  const creditTableBody = document.getElementById('credit-table-body');
+  function renderCreditTable() {
+    if (!creditTableBody) return;
+    creditTableBody.innerHTML = CARS_DATA.map((car) => {
+      const t5 = car.installments.find((i) => i.months === 60);
+      const t4 = car.installments.find((i) => i.months === 48);
+      return `
+        <tr class="hover:bg-neutral-50">
+          <td class="py-3.5 px-4">
+            <button type="button" data-open-car="${car.id}" class="text-left font-semibold text-neutral-950 hover:text-red-700">
+              ${escapeHtml(car.name)} ${car.year}
+            </button>
+            ${
+              car.promo
+                ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase bg-red-700 text-white rounded-sm">${escapeHtml(car.promo)}</span>`
+                : ''
+            }
+          </td>
+          <td class="py-3.5 px-4 font-bold text-red-700 tabular-nums whitespace-nowrap">${escapeHtml(car.dpLabel)}</td>
+          <td class="py-3.5 px-4 font-medium text-neutral-900 tabular-nums whitespace-nowrap">${t5 ? escapeHtml(t5.label) : '-'}</td>
+          <td class="py-3.5 px-4 font-medium text-neutral-900 tabular-nums whitespace-nowrap">${t4 ? escapeHtml(t4.label) : 'Hubungi Admin'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    creditTableBody.querySelectorAll('[data-open-car]').forEach((btn) => {
+      btn.addEventListener('click', () => openCarModal(btn.dataset.openCar));
     });
   }
 
@@ -374,7 +341,7 @@
     modalThumbs.querySelectorAll('[data-thumb-idx]').forEach((el) => {
       const active = Number(el.dataset.thumbIdx) === state.activeImageIndex;
       el.classList.toggle('ring-2', active);
-      el.classList.toggle('ring-ink-950', active);
+      el.classList.toggle('ring-red-700', active);
       el.classList.toggle('opacity-100', active);
       el.classList.toggle('opacity-60', !active);
     });
@@ -384,12 +351,10 @@
     const car = state.activeCar;
     if (!car || !modalWaBtn) return;
 
-    let msg = `Halo Garasi DR, saya ingin tanya detail unit *${car.name} ${car.year}* (${car.plate}).`;
+    let msg = `Halo Pa Haryono (Garasi DR), saya ingin tanya detail unit *${car.name} ${car.year}* (${car.plate}).`;
     if (car.installments.length > 0) {
       const chosen = car.installments[state.activeTenorIndex] || car.installments[0];
-      msg += ` Saya tertarik dengan paket DP ${car.dpLabel} dengan angsuran ${chosen.label} (${chosen.tenor}).`;
-    } else {
-      msg += ` Mohon info harga cash dan simulasi DP kreditnya.`;
+      msg += ` Saya tertarik paket DP ${car.dpLabel} dengan angsuran ${chosen.label} (${chosen.tenor}).`;
     }
     modalWaBtn.href = buildWhatsAppUrl(msg);
   }
@@ -398,40 +363,26 @@
     const car = state.activeCar;
     if (!car || !modalCreditBox) return;
 
-    if (car.installments.length === 0) {
-      modalCreditBox.innerHTML = `
-        <div class="rounded-lg bg-surface-50 border border-surface-200 p-4">
-          <p class="text-xs font-semibold uppercase tracking-wider text-ink-500">Harga & Paket Kredit</p>
-          <p class="mt-1 text-base font-bold text-ink-950">Hubungi Admin Garasi DR</p>
-          <p class="mt-1 text-xs text-ink-500 leading-relaxed">
-            Dapatkan penawaran harga cash terbaik serta pilihan DP ringan dan tenor fleksibel hingga 5 tahun.
-          </p>
-        </div>
-      `;
-      updateModalWhatsAppLink();
-      return;
-    }
-
     const chosen = car.installments[state.activeTenorIndex] || car.installments[0];
 
     modalCreditBox.innerHTML = `
-      <div class="rounded-lg bg-surface-50 border border-surface-200 p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-surface-200">
+      <div class="bg-[#F4F4F2] border border-neutral-200 p-4 rounded-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
           <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-500">Uang Muka (DP)</p>
-            <p class="font-mono text-xl font-bold text-ink-950 tabular-nums">${escapeHtml(car.dpLabel)}</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Uang Muka (DP)</p>
+            <p class="font-display text-xl font-bold text-red-700 tabular-nums">${escapeHtml(car.dpLabel)}</p>
           </div>
-          <div class="inline-flex rounded-lg bg-white border border-surface-200 p-0.5">
+          <div class="inline-flex border border-neutral-300 bg-white rounded-sm overflow-hidden">
             ${car.installments
               .map(
                 (inst, idx) => `
                   <button
                     type="button"
                     data-tenor-idx="${idx}"
-                    class="px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                    class="px-3 py-1.5 text-xs font-semibold transition-colors ${
                       idx === state.activeTenorIndex
-                        ? 'bg-ink-950 text-white'
-                        : 'text-ink-700 hover:text-ink-950'
+                        ? 'bg-neutral-950 text-white'
+                        : 'text-neutral-700 hover:bg-neutral-50'
                     }"
                   >
                     ${escapeHtml(inst.tenor)}
@@ -442,8 +393,8 @@
           </div>
         </div>
         <div class="mt-3 flex items-baseline justify-between gap-2">
-          <span class="text-xs text-ink-500">Angsuran (${escapeHtml(chosen.tenor)} / ${chosen.months}x)</span>
-          <span class="font-mono text-lg font-bold text-ink-950 tabular-nums">${escapeHtml(chosen.label)}</span>
+          <span class="text-xs text-neutral-500">Angsuran (${escapeHtml(chosen.tenor)} / ${chosen.months}x)</span>
+          <span class="font-display text-lg font-bold text-neutral-950 tabular-nums">${escapeHtml(chosen.label)}</span>
         </div>
       </div>
     `;
@@ -492,9 +443,9 @@
     modalSpecs.innerHTML = specsList
       .map(
         ([k, v]) => `
-          <div class="flex items-center justify-between py-2 border-b border-surface-100 text-xs gap-4">
-            <span class="text-ink-500">${escapeHtml(k)}</span>
-            <span class="font-medium text-ink-950 text-right">${escapeHtml(v)}</span>
+          <div class="flex items-center justify-between py-2 border-b border-neutral-100 text-xs gap-4">
+            <span class="text-neutral-500">${escapeHtml(k)}</span>
+            <span class="font-medium text-neutral-950 text-right">${escapeHtml(v)}</span>
           </div>
         `
       )
@@ -503,8 +454,8 @@
     modalFeatures.innerHTML = car.features
       .map(
         (feat) => `
-          <li class="flex items-start gap-2 text-xs text-ink-700">
-            <span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-ink-950 shrink-0"></span>
+          <li class="flex items-start gap-2 text-xs text-neutral-700">
+            <span class="mt-1.5 h-1.5 w-1.5 bg-red-700 shrink-0"></span>
             <span>${escapeHtml(feat)}</span>
           </li>
         `
@@ -517,7 +468,7 @@
           <button
             type="button"
             data-thumb-idx="${idx}"
-            class="relative shrink-0 w-16 h-12 rounded-md overflow-hidden bg-surface-100 transition-opacity focus:outline-none"
+            class="relative shrink-0 w-16 h-12 rounded-sm overflow-hidden bg-neutral-100 transition-opacity focus:outline-none"
             aria-label="Foto ${idx + 1}: ${escapeHtml(img.caption)}"
           >
             <img src="${img.src}" alt="${escapeHtml(img.caption)}" class="w-full h-full object-cover" />
@@ -589,7 +540,7 @@
   function populateSimulatorSelect() {
     if (!simUnitSelect) return;
     const options = CARS_DATA.filter((c) => c.installments.length > 0)
-      .map((c) => `<option value="${c.id}">${escapeHtml(c.name)} ${c.year} (Paket Resmi)</option>`)
+      .map((c) => `<option value="${c.id}">${escapeHtml(c.name)} ${c.year}</option>`)
       .join('');
     simUnitSelect.innerHTML = options + '<option value="custom">Hitung Estimasi Mandiri (Custom)</option>';
   }
@@ -609,11 +560,11 @@
 
       simResultDp.textContent = car.dpLabel;
       simResultMonthly.textContent = matchTenor.label;
-      simResultNote.textContent = `Paket resmi Garasi DR untuk ${car.name} ${car.year} (${matchTenor.tenor}).${
+      simResultNote.textContent = `Paket resmi ${car.name} ${car.year} (${matchTenor.tenor}).${
         car.promo ? ' Termasuk ' + car.promo + '.' : ''
       }`;
 
-      const msg = `Halo Garasi DR, saya ingin mengajukan kredit untuk unit *${car.name} ${car.year}* dengan paket DP ${car.dpLabel}, angsuran ${matchTenor.label} (${matchTenor.tenor}). Mohon info persyaratannya.`;
+      const msg = `Halo Pa Haryono (Garasi DR), saya ingin mengajukan kredit *${car.name} ${car.year}* dengan paket DP ${car.dpLabel}, angsuran ${matchTenor.label} (${matchTenor.tenor}). Mohon info persyaratannya.`;
       simWaLink.href = buildWhatsAppUrl(msg);
       return;
     }
@@ -622,17 +573,15 @@
     const otr = Math.max(50000000, Number(simPriceInput.value) || 250000000);
     const dp = Math.min(otr * 0.8, Math.max(5000000, Number(simDpInput.value) || 20000000));
     const principal = Math.max(0, otr - dp);
-    const flatRatePerYear = 0.085;
-    const totalInterest = principal * flatRatePerYear * tenorYears;
-    const monthly = (principal + totalInterest) / (tenorYears * 12);
+    const monthly = (principal + principal * 0.085 * tenorYears) / (tenorYears * 12);
 
     simResultDp.textContent = formatRupiah(dp);
     simResultMonthly.textContent = `${formatRupiah(monthly)} / bln`;
-    simResultNote.textContent = `Estimasi hitungan mandiri (bunga flat ~8,5%/th, tenor ${tenorYears} tahun). Nilai final mengikuti leasing rekanan.`;
+    simResultNote.textContent = `Estimasi mandiri (bunga flat ~8,5%/th, tenor ${tenorYears} tahun). Hitungan final mengikuti leasing.`;
 
-    const msg = `Halo Garasi DR, saya mencoba simulasi kredit di website:\n- Estimasi Harga Unit: ${formatRupiah(
+    const msg = `Halo Pa Haryono (Garasi DR), saya simulasi kredit di website:\n- Estimasi Harga: ${formatRupiah(
       otr
-    )}\n- Rencana DP: ${formatRupiah(dp)}\n- Tenor: ${tenorYears} Tahun\nMohon bantu hitungan resmi dan unit yang cocok.`;
+    )}\n- Rencana DP: ${formatRupiah(dp)}\n- Tenor: ${tenorYears} Tahun\nMohon bantu hitungan resminya.`;
     simWaLink.href = buildWhatsAppUrl(msg);
   }
 
@@ -645,12 +594,12 @@
     updateSimulator();
   }
 
-  // --- Dynamic Showroom Contact Links ---
+  // --- General WA Links ---
   document.querySelectorAll('[data-wa-general]').forEach((el) => {
-    el.href = buildWhatsAppUrl('Halo Garasi DR, saya ingin tanya stok unit mobil yang tersedia saat ini.');
+    el.href = buildWhatsAppUrl('Halo Pa Haryono (Garasi DR), saya ingin tanya stok unit mobil yang tersedia saat ini.');
   });
 
-  // --- Init ---
-  renderHeroShowcase();
+  renderHeroSlide();
   renderCatalog();
+  renderCreditTable();
 })();
