@@ -7,8 +7,9 @@
 const SHOWROOM_CONFIG = {
   brandName: 'Garasi DR',
   tagline: 'Mobil Bekas Pilihan • Fullset & Full Paper',
+  contactPerson: 'Pa Haryono',
   whatsappNumber: '62811886197',
-  whatsappDisplay: '0811-886-197',
+  whatsappDisplay: '+62 811-886-197',
   location: 'Jabodetabek (Kunjungan Unit dengan Janji Temu)',
   hours: 'Senin – Minggu, 09.00 – 19.00 WIB',
 };
@@ -107,9 +108,11 @@ const CARS_DATA = [
     taxInfo: 'Pajak s/d 2027',
     condition: 'Fullset & Full Paper',
     promo: null,
-    dp: null,
-    dpLabel: 'Hubungi Admin',
-    installments: [],
+    dp: 10000000,
+    dpLabel: 'Rp 10 Juta',
+    installments: [
+      { tenor: '5 Tahun', months: 60, amount: 3900000, label: 'Rp 3.900.000 / bln' },
+    ],
     summary:
       'City car favorit yang irit bahan bakar dan lincah untuk harian di perkotaan. Eksterior abu-abu metalik mengkilap, interior bersih, siap pakai.',
     features: [
