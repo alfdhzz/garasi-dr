@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Foto mentah (belum sensor plat nomor) tetap di lokal agar privasi terjaga
+/img/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+.vercel

@@ -1,0 +1,14 @@
+{
+  "name": "garasi-dr",
+  "version": "1.0.0",
+  "description": "Website katalog penjualan mobil bekas berkualitas - Garasi DR",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./assets/css/styles.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./assets/css/styles.css --watch",
+    "dev": "npx serve ."
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
